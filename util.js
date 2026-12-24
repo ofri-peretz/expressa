@@ -162,11 +162,17 @@ function _include(obj, source) {
 function _exclude(obj, source) {
   const data = {}
   for (const prop in obj) {
-    if (source[prop] !== undefined && !source[prop]) {
-      if (isObject(source[prop])) {
-        data[prop] = {}
-        _exclude(obj[prop], source[prop], data[prop])
+    if (source[prop] !== null && typeof source[prop] === 'object') {
+      // A nested projection such as { 'a.b': 0 }: exclude inside the value.
+      if (Array.isArray(obj[prop])) {
+        data[prop] = obj[prop].map((element) => (element !== null && isObject(element) ? _exclude(element, source[prop]) : element))
+      } else if (obj[prop] !== null && isObject(obj[prop])) {
+        data[prop] = _exclude(obj[prop], source[prop])
+      } else {
+        data[prop] = obj[prop]
       }
+    } else if (source[prop] !== undefined && !source[prop]) {
+      continue
     } else if (isObject(obj[prop])) {
       data[prop] = exports.clone(obj[prop])
     } else {
